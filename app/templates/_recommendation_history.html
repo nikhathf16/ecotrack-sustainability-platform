@@ -1,0 +1,42 @@
+{% macro render_recommendation_history(events, current_recommendations, personal_assessments) %}
+  {% if events %}
+    <div class="history-record-list recommendation-status-history">
+      {% for group in events|groupby('recommendation_id') %}
+        {% set details = namespace(title=None, current_status=None) %}
+        {% for recommendation in current_recommendations %}
+          {% if recommendation.get('id')|string == group.grouper|string %}
+            {% set details.title = recommendation.get('title') %}
+            {% set details.current_status = recommendation.get('status') %}
+          {% endif %}
+        {% endfor %}
+        {% if details.title is none %}
+          {% for assessment in personal_assessments %}
+            {% if assessment.activity_data %}
+              {% for recommendation in assessment.activity_data[0].get('recommendations', []) %}
+                {% if recommendation.get('id')|string == group.grouper|string and details.title is none %}
+                  {% set details.title = recommendation.get('title') %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        <article class="history-record" data-recommendation-history-id="{{ group.grouper }}">
+          <h3 class="h6">{{ details.title or 'Recommendation details unavailable' }}</h3>
+          {% if details.current_status %}<p class="mb-2"><strong>Current status:</strong> {{ details.current_status|replace('_', ' ')|title }}</p>{% endif %}
+          <p class="form-text mb-1">Saved status updates for this recommendation:</p>
+          <ul class="list-unstyled mb-0">
+            {% for event in group.list|sort(attribute='created_at') %}
+              <li class="mb-2">
+                {% if event['update'].get('status') is not none %}<span>Status: {{ event['update'].get('status')|replace('_', ' ')|title }}.</span>{% endif %}
+                {% if event['update'].get('notes') %}<span> {{ event['update'].get('notes') }}</span>{% endif %}
+                <time class="form-text d-block" datetime="{{ event.created_at }}">Saved {{ event.created_at }}</time>
+              </li>
+            {% endfor %}
+          </ul>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="form-text">No status changes saved.</p>
+  {% endif %}
+{% endmacro %}

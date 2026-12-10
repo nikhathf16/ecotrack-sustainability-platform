@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_personal_assessment_snapshot.html" import render_personal_assessment_snapshot %}
+{% from "_recommendation_history.html" import render_recommendation_history %}
+{% block title %}My Profile - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section">
+  <div class="container-xl dashboard-container">
+    <header class="dashboard-heading">
+      <div><span class="eyebrow">Your EcoTrack records</span><h1>My Profile</h1><p class="dashboard-intro">Account details and saved assessments, measurements, recommendations and monthly check-ins for this account.</p></div>
+    </header>
+
+    <section class="ecotrack-card card-panel" aria-labelledby="profile-account-heading">
+      <h2 class="h4" id="profile-account-heading">Account</h2>
+      <dl class="summary-details">
+        <div><dt>Name</dt><dd>{{ current_user.full_name }}</dd></div>
+        <div><dt>Email</dt><dd>{{ current_user.email }}</dd></div>
+        <div><dt>Account created</dt><dd>{{ current_user.created_at }}</dd></div>
+      </dl>
+      <h3 class="h5 mt-3">Latest saved assessment profile</h3>
+      {% set profile = profile_data if profile_data is mapping else {} %}
+      {% if profile %}
+        <p class="mb-1">Household size: {{ profile.get('household_size') if profile.get('household_size') is not none else 'Not provided' }}</p>
+        <p class="mb-1">General location: {{ profile.get('general_location') or 'Not provided' }}</p>
+        <p class="mb-0">Living arrangement: {{ profile.get('living_arrangement', 'unknown')|replace('_', ' ')|title }}</p>
+      {% else %}<p class="form-text">No personal assessment profile has been saved.</p>{% endif %}
+    </section>
+
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="profile-footprint-heading">
+      <h2 class="h4" id="profile-footprint-heading">Latest saved category results</h2>
+      <p class="form-text">Each category below uses its latest saved, owner-scoped calculation snapshot. Reporting periods remain separate; no historical result is recalculated here.</p>
+      {% set category_results = latest_category_results if latest_category_results is mapping else {} %}
+      {% for category, label in [('electricity', 'Electricity'), ('transportation', 'Transportation'), ('water', 'Water'), ('waste', 'Waste')] %}
+        {% set result_candidate = category_results.get(category) %}
+        {% set result = result_candidate if result_candidate is mapping else {} %}
+        <article class="history-record mb-3" data-latest-category="{{ category }}">
+          <h3 class="h6">{{ label }}</h3>
+          {% if result %}
+            <p class="mb-1"><strong>Reporting period:</strong> {{ result.period_start }} to {{ result.period_end }}.</p>
+            <p class="mb-1"><strong>Measured activity:</strong> {% if result.quantity is not none %}{{ result.quantity }} {{ result.quantity_unit or ('kWh' if category == 'electricity' else '') }}{% else %}Not present in this saved snapshot{% endif %}.</p>
+            <p class="mb-1"><strong>Calculation status:</strong>
+              {% if result.status in ['calculated', 'estimated'] and result.emissions is not none %}
+                {{ result.status|title }} · {{ result.emissions }} {{ result.emissions_unit|replace('kgCO2e', 'kg CO2e')|replace('kgCO2', 'kg CO2') }}
+              {% elif result.status == 'unknown' %}Unknown
+              {% elif result.status == 'not_applicable' %}Not applicable
+              {% else %}Unavailable{% if result.reason %} · {{ result.reason }}{% endif %}{% endif %}
+            </p>
+            {% set factor_candidate = result.get('factor') %}
+            {% set factor = factor_candidate if factor_candidate is mapping else {} %}
+            {% if factor %}
+              {% set factor_source = factor.get('source_name') or factor.get('water_source_name') %}
+              {% if factor_source %}<p class="form-text mb-1">Source: {{ factor_source }}{% if factor.get('source_version') or factor.get('water_source_version') %} · {{ factor.get('source_version') or factor.get('water_source_version') }}{% endif %}.</p>{% endif %}
+              {% if factor.get('value') is not none %}<p class="form-text mb-1"><strong>Factor:</strong> {{ factor.get('value') }} {{ factor.get('emissions_unit', '') }}/{{ factor.get('activity_unit', '') }}{% if factor.get('valid_from') or factor.get('valid_to') %} · valid {{ factor.get('valid_from') or 'unspecified' }} through {{ factor.get('valid_to') or 'unspecified' }}{% endif %}.</p>{% endif %}
+              {% if factor.get('water_energy_intensity_kwh_per_kl') is not none %}<p class="form-text mb-1"><strong>Historical water proxy:</strong> {{ factor.get('water_energy_intensity_kwh_per_kl') }} kWh/kL for the Bengaluru 2016/17 study period. This is not current supplier-specific performance.</p>{% endif %}
+              {% if factor.get('methodology') or factor.get('assumption') %}<p class="form-text mb-1">{{ factor.get('methodology') or '' }}{% if factor.get('assumption') %} {{ factor.get('assumption') }}{% endif %}</p>{% endif %}
+              {% set grid_factor_candidate = factor.get('grid_factor') %}
+              {% set grid_factor = grid_factor_candidate if grid_factor_candidate is mapping else {} %}
+              {% if grid_factor %}<p class="form-text mb-1">Proxy energy emissions use {{ grid_factor.get('source_name') or 'saved grid factor' }}{% if grid_factor.get('source_version') %} {{ grid_factor.get('source_version') }}{% endif %}{% if grid_factor.get('valid_from') or grid_factor.get('valid_to') %} ({{ grid_factor.get('valid_from') or 'unspecified' }} through {{ grid_factor.get('valid_to') or 'unspecified' }}){% endif %}.</p>{% endif %}
+            {% endif %}
+            {% set activity_candidate = result.get('activity') %}
+            {% set result_activity = activity_candidate if activity_candidate is mapping else {} %}
+            {% if category == 'transportation' and result_activity.get('estimated_fuel_litres') is not none %}<p class="form-text mb-1">Estimated fuel consumption: {{ result_activity.get('estimated_fuel_litres') }} L, using user-supplied mileage of {{ result_activity.get('fuel_efficiency_km_per_litre') }} km/L; fuel consumption is estimated, not measured.</p>{% endif %}
+          {% else %}<p class="form-text mb-0">No saved {{ label|lower }} calculation is available for this account.</p>{% endif %}
+        </article>
+      {% endfor %}
+      {% if latest_personal_assessment %}
+        <details class="assessment-supporting-details mt-3"><summary>Latest saved personal assessment snapshot</summary>{{ render_personal_assessment_snapshot(latest_personal_assessment) }}</details>
+      {% else %}<p class="form-text">No personal assessment results are saved.</p>{% endif %}
+      <p class="mb-0">Electricity assessments: {{ carbon_assessments|length }} · Personal assessments: {{ personal_assessments|length }}</p>
+    </section>
+
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="profile-assessment-history-heading">
+      <h2 class="h4" id="profile-assessment-history-heading">Assessment history</h2>
+      {% if carbon_assessments %}<div class="history-record-list">
+        {% for item in carbon_assessments %}<article class="history-record"><h3 class="h6">Electricity assessment · {{ item.period_start }} to {{ item.period_end }}</h3>
+          <p class="mb-1">Coverage: {{ item.coverage_status }} · Emissions: {% if item.known_emissions_kg_co2 is not none %}{{ item.known_emissions_kg_co2 }} kg CO2{% else %}Unavailable{% endif %}</p>
+          <p class="form-text mb-0">Complete footprint total: {% if item.total_kg_co2 is not none %}{{ item.total_kg_co2 }} kg CO2{% else %}Unavailable for this scope{% endif %}.</p>
+        </article>{% endfor %}
+      </div>{% else %}<p class="form-text">No electricity assessments are saved.</p>{% endif %}
+      {% if personal_assessments %}<div class="history-record-list mt-3">
+        {% for item in personal_assessments %}<article class="history-record"><h3 class="h6">Personal assessment · {{ item.period_start }} to {{ item.period_end }}</h3>
+          <time class="form-text d-block mb-2" datetime="{{ item.created_at.isoformat() }}">Saved {{ item.created_at }}</time>
+          {{ render_personal_assessment_snapshot(item) }}
+        </article>{% endfor %}
+      </div>{% else %}<p class="form-text">No personal assessment snapshots are saved.</p>{% endif %}
+    </section>
+
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="profile-activity-heading">
+      <h2 class="h4" id="profile-activity-heading">Saved activity records</h2>
+      {% if activity_records %}<div class="history-record-list">
+        {% for item in activity_records %}<article class="history-record">
+          <h3 class="h6">{{ item.module|title }} · {{ item.period_start }} to {{ item.period_end }}</h3>
+          {% if item.module == 'water' %}
+            {% if item.measurement_scope == 'whole_use_total' %}<p>Whole-use total (ALL): {{ item.payload.quantity }} L</p>{% else %}<p>{{ item.payload.category|title }}: {{ item.payload.quantity }} L</p>{% endif %}
+          {% elif item.module == 'waste' %}<p>{{ item.payload.category|title }} · {{ item.payload.quantity }} kg · {{ item.payload.treatment|replace('_', ' ')|title }}</p>
+          {% elif item.module == 'transportation' %}<p>{{ item.payload.answer.activity_code }} · {{ item.payload.answer.quantity.value }} {{ item.payload.answer.quantity.unit }}</p>{% endif %}
+          {% set calculation_candidate = item.calculation_result %}{% set calculation = calculation_candidate if calculation_candidate is mapping else {} %}
+          {% set calculation_activities = calculation.get('activities', []) %}
+          {% set calculated_activity_candidate = calculation_activities[0] if calculation_activities is sequence and calculation_activities is not string and calculation_activities else {} %}
+          {% set calculated_activity = calculated_activity_candidate if calculated_activity_candidate is mapping else {} %}
+          <p class="form-text mb-0"><strong>Saved calculation:</strong> {% if item.calculation_status in ['calculated', 'estimated'] and calculation.get('emissions') is not none %}{{ item.calculation_status|title }} · {{ calculation.get('emissions') }} {{ calculation.get('emissions_unit', 'unit unavailable')|replace('kgCO2e', 'kg CO2e')|replace('kgCO2', 'kg CO2') }}{% else %}Unavailable{% if item.calculation_reason %} · {{ item.calculation_reason }}{% endif %}{% endif %}. This is the saved result; it is not recalculated when Profile is opened.</p>
+          {% if calculated_activity.get('estimated_fuel_litres') is not none %}<p class="form-text mb-0">Estimated fuel consumption: {{ calculated_activity.get('estimated_fuel_litres') }} L using supplied mileage {{ calculated_activity.get('fuel_efficiency_km_per_litre') }} km/L; not measured fuel use.</p>{% endif %}
+          {% set saved_factor_candidate = calculated_activity.get('factor') %}
+          {% set saved_factor = saved_factor_candidate if saved_factor_candidate is mapping else {} %}
+          {% if saved_factor.get('source_name') or saved_factor.get('water_source_name') %}<p class="form-text mb-0">Source: {{ saved_factor.get('source_name') or saved_factor.get('water_source_name') }}{% if saved_factor.get('source_version') or saved_factor.get('water_source_version') %} · {{ saved_factor.get('source_version') or saved_factor.get('water_source_version') }}{% endif %}.</p>{% endif %}
+          {% if calculated_activity.get('water_energy_proxy_kwh') is not none %}<p class="form-text mb-0">Historical Bengaluru 2016/17 proxy energy: {{ calculated_activity.get('water_energy_proxy_kwh') }} kWh. This is not current supplier-specific performance.</p>{% endif %}
+        </article>{% endfor %}
+      </div>{% else %}<p class="form-text">No transportation, water or waste activity records are saved.</p>{% endif %}
+    </section>
+
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="profile-recommendations-heading">
+      <h2 class="h4" id="profile-recommendations-heading">Recommendations</h2>
+      {% if recommendations %}<div class="history-record-list">
+        {% for item in recommendations %}<article class="history-record"><h3 class="h6">{{ item.title }}</h3><p>{{ item.explanation }}</p><p class="mb-0"><strong>Current status:</strong> {{ item.status|replace('_', ' ')|title }}</p></article>{% endfor %}
+      </div>{% else %}<p class="form-text">No recommendations have been generated from saved assessment answers.</p>{% endif %}
+      <a class="btn btn-quiet mt-2" href="/recommendations">Open recommendations</a>
+      <h3 class="h5 mt-4">Recommendation status history</h3>
+      {{ render_recommendation_history(recommendation_history, recommendations, personal_assessments) }}
+    </section>
+
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="profile-checkins-heading">
+      <h2 class="h4" id="profile-checkins-heading">Monthly check-ins</h2>
+      {% if monthly_comparison.status == 'compared' %}
+        <div class="coverage-note mb-3"><h3 class="h6">Latest comparable check-ins</h3><p>{{ monthly_comparison.previous_month }} to {{ monthly_comparison.current_month }}. Activity comparisons are category-specific and are not a complete footprint change.</p>
+          {% for category, result in monthly_comparison.comparisons.items() %}
+            {% if category == 'recommendation_implementation_rate' %}{% set label = 'Recommendation implementation' %}{% elif category == 'electricity_emissions' %}{% set label = 'Electricity emissions' %}{% else %}{% set label = category|title %}{% endif %}
+            <p class="mb-1">{{ label }}: {% if result.status == 'compared' %}{{ result.previous }} → {{ result.current }} {{ result.unit }}{% else %}{{ result.status|replace('_', ' ')|title }}{% endif %}</p>
+          {% endfor %}
+        </div>
+      {% elif monthly_comparison.status == 'incomparable' %}<p class="form-text">Monthly trends are unavailable because saved check-ins do not form consecutive comparable periods.</p>
+      {% else %}<p class="form-text">Save two consecutive check-ins with compatible measurements to view monthly comparisons.</p>{% endif %}
+      {% if checkins %}<div class="history-record-list">
+        {% for item in checkins %}<article class="history-record"><h3 class="h6">{{ item.month_start }} · {{ item.coverage_status }} coverage</h3>
+          {% for category in ['electricity', 'transportation', 'water', 'waste'] %}{% set answer = item.answers.get(category, {}) %}<p class="mb-1">{{ category|title }}: {{ answer.get('status', 'unknown')|replace('_', ' ') }}{% if answer.get('quantity') is not none %} · {{ answer.get('quantity') }} {{ answer.get('unit') or '' }}{% endif %}</p>{% endfor %}
+        </article>{% endfor %}
+      </div>{% else %}<p class="form-text">No monthly check-ins are saved for this account.</p>{% endif %}
+      <a class="btn btn-quiet mt-2" href="/checkin">Open monthly check-in</a>
+    </section>
+
+    <p class="coverage-note mt-4">Profile details come from this account and its saved assessment snapshots. Unsupported emissions are not estimated, and incomplete coverage is not presented as a complete footprint.</p>
+  </div>
+</section>
+{% endblock %}

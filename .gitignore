@@ -1,0 +1,110 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.sqlite3
+*.log
+.coverage
+htmlcov/
+/models/
+
+# Additional environment and secret protection
+.env.*
+!.env.example
+*.secret
+*.secrets
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+
+# Local credential stores and credential-bearing tool configuration
+.npmrc
+.pypirc
+.netrc
+credentials.*
+*_credentials.*
+*_secret.*
+*_secrets.*
+
+# Additional Python environments and caches
+venv/
+env/
+.mypy_cache/
+.ruff_cache/
+
+# Database files and backups
+*.sqlite
+*.db
+*.dump
+*.sql
+*.sql.gz
+*.bak
+*.backup
+postgres_data/
+pgdata/
+
+# Frontend dependencies
+node_modules/
+
+# Generated frontend/build/test output
+/dist/
+/build/
+/out/
+/coverage/
+/.next/
+/.nuxt/
+/.vite/
+*.egg-info/
+.tox/
+
+# Local uploads and runtime data
+uploads/
+runtime/
+instance/
+local_data/
+tmp/
+temp/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local Redis ACL and private secrets
+secrets/
+# Publication safety: local runtime artifacts and credential files
+.env
+.env.*
+!.env.example
+.envrc
+*.sqlite-*
+*.db-wal
+*.db-shm
+*.pid
+*.sock
+*.log.*
+*.cert
+*.csr
+*.pub
+*.mobileprovision
+*.provisionprofile
+# Generated source maps
+*.map
+
+# Root-level screenshots are local presentation artifacts
+/*.png
+
+# Local proof tooling and machine-specific presentation reports are not publication sources
+/migrations_ev/
+/tools/ev_migration_proof/
+/screenshots/
+/PHASE-*.md
+/SUPERVISOR-DEMO-FULL-FUNCTIONALITY-IMPLEMENTATION-REPORT.md

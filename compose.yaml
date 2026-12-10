@@ -1,0 +1,103 @@
+name: ecotrack-publish
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ecotrack_publish_demo
+      POSTGRES_USER: ecotrack_bootstrap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./secrets/postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./secrets/postgres-runtime-grants.sql:/run/postgres-runtime-grants.sql:ro
+    secrets:
+      - ecotrack_migrator_password
+      - ecotrack_runtime_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  web:
+    build: .
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8011:8000"
+    environment:
+      APP_NAME: ${APP_NAME:-EcoTrack}
+      ENVIRONMENT: development
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      DATABASE_URL: postgresql+psycopg://ecotrack_runtime:${ECOTRACK_RUNTIME_PASSWORD:?Set ECOTRACK_RUNTIME_PASSWORD}@db:5432/ecotrack_publish_demo
+      REDIS_URL: redis://ecotrack_app:${REDIS_ACL_PASSWORD:?Set REDIS_ACL_PASSWORD}@redis:6379/0
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-sqlite:///./test_ecotrack.sqlite3}
+      # Cookies are host-scoped, not port-scoped. Use publication-specific
+      # names so another local Compose instance on the same host cannot
+      # shadow this app's session or CSRF cookie.
+      SESSION_COOKIE_NAME: ecotrack_publish_session
+      CSRF_COOKIE_NAME: ecotrack_publish_csrf
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,testserver}
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
+      RATE_LIMIT_CHAT_PER_MINUTE: ${RATE_LIMIT_CHAT_PER_MINUTE:-10}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).read()"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--aclfile", "/run/secrets/redis-users.acl", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_ACL_USERNAME: ecotrack_app
+      REDISCLI_AUTH: ${REDIS_ACL_PASSWORD:?Set REDIS_ACL_PASSWORD}
+    secrets:
+      - source: redis_acl
+        target: redis-users.acl
+    healthcheck:
+      test: ["CMD", "redis-cli", "--user", "ecotrack_app", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+  migrate:
+    build: .
+    profiles: ["migrations"]
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://ecotrack_migrator:${ECOTRACK_MIGRATOR_PASSWORD:?Set ECOTRACK_MIGRATOR_PASSWORD}@db:5432/ecotrack_publish_demo
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    name: ecotrack_publish_postgres_data
+    external: false
+
+secrets:
+  redis_acl:
+    file: ./secrets/publish-redis-users.acl
+  ecotrack_migrator_password:
+    file: ./secrets/publish-ecotrack-migrator-password
+  ecotrack_runtime_password:
+    file: ./secrets/publish-ecotrack-runtime-password

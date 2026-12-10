@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}EcoTrack - Sustainable choices, measured{% endblock %}
+{% block content %}
+<section class="hero-section">
+  <div class="container-xl">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> A clearer view of everyday impact</span>
+        <h1>Small choices.<br><span>Measured with care.</span></h1>
+        <p class="hero-description">Understand the electricity behind your footprint, explore the trend over time, and find practical ways to make your next choice count.</p>
+        <div class="hero-actions">
+          <a class="btn ecotrack-btn btn-lg" href="/register">Create your account <span aria-hidden="true">→</span></a>
+          <a class="btn btn-quiet btn-lg" href="/login">Log in</a>
+        </div>
+        <p class="hero-trust"><span aria-hidden="true">✓</span> Clear coverage. Verified calculations. No invented totals.</p>
+      </div>
+      <div class="hero-visual" role="img" aria-label="Illustration representing EcoTrack's electricity and emissions insights">
+        <div class="hero-orbit hero-orbit-one"></div>
+        <div class="hero-orbit hero-orbit-two"></div>
+        <div class="hero-leaf" aria-hidden="true">
+          <svg viewBox="0 0 180 180" focusable="false"><path d="M147 31C91 33 47 46 31 79c-13 27 2 55 29 56 31 1 60-33 68-78-30 18-51 38-66 62 10-39 39-72 85-88Z"/><path d="M27 151c20-35 46-59 79-76"/></svg>
+        </div>
+        <div class="visual-label visual-label-top"><span class="visual-icon" aria-hidden="true">↗</span><span><strong>Understand your usage</strong><small>Electricity, made clearer</small></span></div>
+        <div class="visual-label visual-label-bottom"><span class="visual-status" aria-hidden="true"></span><span><strong>Evidence-led insights</strong><small>Coverage shown with every result</small></span></div>
+        <div class="visual-caption">A thoughtful approach to sustainability data</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-principles" aria-labelledby="principles-heading">
+  <div class="container-xl">
+    <div class="section-intro">
+      <span class="eyebrow">Your sustainability workspace</span>
+      <h2 id="principles-heading">Useful insight, without the guesswork.</h2>
+      <p>EcoTrack keeps the numbers grounded in the data it can verify, so your next step starts with a more honest picture.</p>
+    </div>
+    <div class="principle-grid">
+      <article class="principle-card">
+        <span class="principle-number">01</span>
+        <h3>Track electricity</h3>
+        <p>Record a reporting period and see its calculated electricity emissions when a verified factor applies.</p>
+      </article>
+      <article class="principle-card">
+        <span class="principle-number">02</span>
+        <h3>See the trend</h3>
+        <p>Review saved assessments over time with clear units, coverage notes, and the factor behind each result.</p>
+      </article>
+      <article class="principle-card">
+        <span class="principle-number">03</span>
+        <h3>Ask a question</h3>
+        <p>Use the EcoTrack assistant to explore your available assessment context and everyday sustainability questions.</p>
+      </article>
+    </div>
+    <aside class="coverage-callout">
+      <span class="coverage-symbol" aria-hidden="true">i</span>
+      <div><strong>Coverage is intentionally specific.</strong><p class="mb-0">Current footprint reporting covers electricity only. Other categories are not treated as zero or included in a complete-footprint total.</p></div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

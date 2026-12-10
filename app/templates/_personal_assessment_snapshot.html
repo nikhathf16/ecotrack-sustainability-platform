@@ -1,0 +1,83 @@
+{% macro render_personal_assessment_snapshot(item) %}
+{% set saved_candidate = item.activity_data[0] if item.activity_data and item.activity_data is sequence and item.activity_data is not string else {} %}
+{% set saved = saved_candidate if saved_candidate is mapping else {} %}
+{% set answers_candidate = saved.get('answers') %}
+{% set answers = answers_candidate if answers_candidate is mapping else {} %}
+{% set domains_candidate = item.domain_results %}
+{% set domains = domains_candidate if domains_candidate is mapping else {} %}
+{% set transport_candidate = domains.get('transport') %}{% set transport = transport_candidate if transport_candidate is mapping else {} %}
+{% set water_candidate = domains.get('water') %}{% set water = water_candidate if water_candidate is mapping else {} %}
+{% set waste_candidate = domains.get('waste') %}{% set waste = waste_candidate if waste_candidate is mapping else {} %}
+{% set transport_activities = transport.get('activities', []) %}{% set transport_activity_candidate = transport_activities[0] if transport_activities is sequence and transport_activities is not string and transport_activities else {} %}{% set transport_activity = transport_activity_candidate if transport_activity_candidate is mapping else {} %}
+{% set water_activities = water.get('activities', []) %}{% set water_activity_candidate = water_activities[0] if water_activities is sequence and water_activities is not string and water_activities else {} %}{% set water_activity = water_activity_candidate if water_activity_candidate is mapping else {} %}
+{% set waste_activities = waste.get('activities', []) %}{% set waste_activity_candidate = waste_activities[0] if waste_activities is sequence and waste_activities is not string and waste_activities else {} %}{% set waste_activity = waste_activity_candidate if waste_activity_candidate is mapping else {} %}
+{% set calculation_candidate = saved.get('calculation_summary') %}{% set calculation = calculation_candidate if calculation_candidate is mapping else {} %}
+{% set complete_candidate = calculation.get('complete_four_category_total') %}{% set complete = complete_candidate if complete_candidate is mapping else {} %}
+{% set combined_candidate = calculation.get('combined_emissions_summary') %}{% set combined = combined_candidate if combined_candidate is mapping else {} %}
+<div class="assessment-snapshot-results">
+  <h3 class="h6 mb-2">Saved results · {{ item.period_start }} to {{ item.period_end }}</h3>
+  <p class="mb-3"><strong>Coverage:</strong> {{ item.coverage_status|replace('_', ' ')|title }}. Values below are from this saved snapshot.</p>
+  <h4 class="h6 mt-3">Electricity</h4>
+  <p class="mb-1"><strong>Electricity activity:</strong> {% set electricity_candidate = answers.get('electricity') %}{% set electricity_answer = electricity_candidate if electricity_candidate is mapping else {} %}{{ electricity_answer.get('status', 'unknown')|replace('_', ' ')|title }}{% if electricity_answer.get('quantity') is not none %} · {{ electricity_answer.get('quantity') }} {{ electricity_answer.get('unit') or 'kWh' }}{% endif %}</p>
+  <p class="mb-1"><strong>Verified electricity emissions:</strong> {% if item.known_emissions_kg_co2 is not none %}{{ item.known_emissions_kg_co2 }} kg CO2 (not CO2e){% else %}Unavailable{% endif %}</p>
+
+  <h4 class="h6 mt-3">Transportation</h4>
+  {% set transport_answer_candidate = answers.get('transportation') %}{% set transport_answer = transport_answer_candidate if transport_answer_candidate is mapping else {} %}
+  {% set transport_unit = transport.get('emissions_unit', 'unit unavailable')|replace('kgCO2e', 'kg CO2e')|replace('kgCO2', 'kg CO2') %}
+  <p class="mb-1"><strong>Transportation activity:</strong> {{ transport_answer.get('status', transport.get('status', 'unknown'))|replace('_', ' ')|title }}{% if transport_answer.get('quantity') is not none %} · {{ transport_answer.get('quantity') }} {{ transport_answer.get('unit') or '' }}{% endif %}</p>
+  <p class="mb-1"><strong>Transportation emissions:</strong>
+    {% if transport.get('status') in ['estimated', 'calculated'] and transport.get('emissions') is not none %}
+      {{ transport.get('status')|title }} · {{ transport.get('emissions') }} {{ transport_unit }}
+    {% elif transport.get('status') == 'not_applicable' %}Not applicable
+    {% elif transport.get('status') == 'unknown' %}Unknown
+    {% else %}Unavailable{% if transport.get('reason') %} · {{ transport.get('reason') }}{% elif transport_activity.get('reason') %} · {{ transport_activity.get('reason') }}{% endif %}{% endif %}
+  </p>
+  {% if transport_activity.get('estimated_fuel_litres') is not none %}<p class="form-text mb-1">Estimated fuel consumption: {{ transport_activity.get('estimated_fuel_litres') }} L, derived from the saved distance and user-supplied mileage; not measured fuel use.</p>{% endif %}
+  {% set transport_factor_candidate = transport_activity.get('factor') %}
+  {% set transport_factor = transport_factor_candidate if transport_factor_candidate is mapping else {} %}
+  {% if transport_factor.get('source_name') %}<p class="form-text mb-1">Source: {{ transport_factor.get('source_name') }}{% if transport_factor.get('source_version') %} · {{ transport_factor.get('source_version') }}{% endif %}.</p>{% endif %}
+
+  <h4 class="h6 mt-3">Water</h4>
+  {% set water_answer_candidate = answers.get('water') %}{% set water_answer = water_answer_candidate if water_answer_candidate is mapping else {} %}
+  {% set water_unit = water.get('emissions_unit', 'unit unavailable')|replace('kgCO2e', 'kg CO2e')|replace('kgCO2', 'kg CO2') %}
+  <p class="mb-1"><strong>Water activity:</strong> {{ water_answer.get('status', water.get('status', 'unknown'))|replace('_', ' ')|title }}{% if water_answer.get('quantity') is not none %} · {{ water_answer.get('quantity') }} {{ water_answer.get('unit') or 'L' }}{% endif %}</p>
+  <p class="mb-1"><strong>Water emissions:</strong>
+    {% if water.get('status') in ['estimated', 'calculated'] and water.get('emissions') is not none %}
+      {% if water_activity.get('water_energy_proxy_kwh') is not none %}Estimated historical water proxy · {% else %}{{ water.get('status')|title }} · {% endif %}{{ water.get('emissions') }} {{ water_unit }}
+    {% elif water.get('status') == 'not_applicable' %}Not applicable
+    {% elif water.get('status') == 'unknown' %}Unknown
+    {% else %}Unavailable{% if water.get('reason') %} · {{ water.get('reason') }}{% elif water_activity.get('reason') %} · {{ water_activity.get('reason') }}{% endif %}{% endif %}
+  </p>
+  {% set water_factor_candidate = water_activity.get('factor') %}
+  {% set water_factor = water_factor_candidate if water_factor_candidate is mapping else {} %}
+  {% if water_factor.get('source_name') or water_factor.get('water_source_name') %}<p class="form-text mb-1">Source: {{ water_factor.get('source_name') or water_factor.get('water_source_name') }}{% if water_factor.get('source_version') or water_factor.get('water_source_version') %} · {{ water_factor.get('source_version') or water_factor.get('water_source_version') }}{% endif %}.</p>{% endif %}
+  {% if water_activity.get('water_energy_proxy_kwh') is not none %}<p class="form-text mb-1">Historical proxy energy: {{ water_activity.get('water_energy_proxy_kwh') }} kWh. This is a historical Bengaluru water-system proxy, not current supplier-specific performance.</p>{% endif %}
+
+  <h4 class="h6 mt-3">Waste</h4>
+  {% set waste_answer_candidate = answers.get('waste') %}{% set waste_answer = waste_answer_candidate if waste_answer_candidate is mapping else {} %}
+  <p class="mb-1"><strong>Waste activity:</strong> {{ waste_answer.get('status', waste.get('status', 'unknown'))|replace('_', ' ')|title }}{% if waste_answer.get('quantity') is not none %} · {{ waste_answer.get('quantity') }} {{ waste_answer.get('unit') or 'kg' }}{% endif %}</p>
+  <p class="mb-2"><strong>Waste emissions:</strong>
+    {% if waste.get('status') in ['estimated', 'calculated'] and waste.get('emissions') is not none %}{{ waste.get('status')|title }} · {{ waste.get('emissions') }} {{ waste.get('emissions_unit') or 'unit unavailable' }}
+    {% elif waste.get('status') == 'not_applicable' %}Not applicable
+    {% elif waste.get('status') == 'unknown' %}Unknown
+    {% else %}Unavailable{% if waste.get('reason') %} · {{ waste.get('reason') }}{% elif waste_activity.get('reason') %} · {{ waste_activity.get('reason') }}{% endif %}{% endif %}
+  </p>
+
+  {% if complete.get('status') == 'calculated' and complete.get('value') is not none %}
+    <p class="mb-1"><strong>Complete four-category total:</strong> {{ complete.get('value') }} kg CO2e.</p>
+  {% else %}
+    <p class="mb-1"><strong>Complete four-category total:</strong> Unavailable.</p>
+    {% if complete.get('excluded_categories') %}<p class="form-text mb-1">Complete-total exclusions: {% for excluded_candidate in complete.get('excluded_categories') %}{% set excluded = excluded_candidate if excluded_candidate is mapping else {} %}{% if excluded %}{{ excluded.get('category') }} ({{ excluded.get('reason') }}){% if not loop.last %}; {% endif %}{% endif %}{% endfor %}.</p>{% endif %}
+  {% endif %}
+  {% if combined.get('status') == 'partial' and combined.get('value') is not none %}
+    {% set combined_unit = combined.get('unit', '')|replace('kgCO2e', 'kg CO2e')|replace('kgCO2', 'kg CO2') %}
+    {% set included_candidate = combined.get('included_categories') %}
+    {% set included_categories = included_candidate if included_candidate is sequence and included_candidate is not string else [] %}
+    <h4 class="h6 mt-3">Combined result</h4>
+    <p class="mb-1"><strong>Compatible partial subtotal:</strong> {{ combined.get('value') }} {{ combined_unit }} · included: {{ included_categories|join(', ') }}. This is not a complete four-category total.</p>
+    {% set water_boundary_candidate = water.get('accounting_boundary') %}
+    {% if 'water' in included_categories and water_boundary_candidate == 'water_system_operational_electricity_historical_proxy' %}<p class="form-text mb-1">This partial subtotal includes the estimated historical Bengaluru water-system proxy; it is not a current supplier-specific water factor.</p>{% endif %}
+    {% if combined.get('excluded_categories') %}<p class="form-text mb-0">Excluded from this subtotal: {% for excluded_candidate in combined.get('excluded_categories') %}{% set excluded = excluded_candidate if excluded_candidate is mapping else {} %}{% if excluded %}{{ excluded.get('category') }} ({{ excluded.get('reason') }}){% if not loop.last %}; {% endif %}{% endif %}{% endfor %}.</p>{% endif %}
+  {% elif combined.get('status') == 'unavailable' %}<p class="form-text mb-0">Compatible partial subtotal: unavailable{% if combined.get('reason') %} · {{ combined.get('reason') }}{% endif %}.</p>{% endif %}
+</div>
+{% endmacro %}

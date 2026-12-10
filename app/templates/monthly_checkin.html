@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Monthly check-in - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section">
+  <div class="container-xl dashboard-container workflow-container">
+    <header class="dashboard-heading"><div><span class="eyebrow">Monthly sustainability monitoring</span><h1>Monthly check-in</h1><p class="dashboard-intro">Each submission is an immutable monthly snapshot. Compare measured activity only when units and reporting months match.</p></div></header>
+    <form class="ecotrack-card card-panel workflow-form" data-monthly-checkin-form novalidate>
+      <div class="row g-3"><div class="col-md-6"><label class="form-label" for="checkin-month">Check-in month</label><input class="form-control" id="checkin-month" name="month" type="month" required></div><div class="col-md-6"><label class="form-label" for="implementation-frequency">How consistently did you follow your plans?</label><select class="form-select form-control" id="implementation-frequency" name="implementation_frequency"><option value="unknown">Unknown</option><option value="not_applicable">Not applicable</option><option value="rarely">Rarely</option><option value="sometimes">Sometimes</option><option value="often">Often</option><option value="consistently">Consistently</option></select></div></div>
+      <div class="alert alert-info mt-3" data-checkin-selected-record role="status" aria-live="polite">Select a month to view its saved snapshot or enter a new check-in.</div>
+      {% include "_assessment_answers.html" %}
+      <section class="workflow-section"><h2 class="h5">Recommendation progress</h2><p class="form-text">Record statuses for your current recommendations. Only your saved recommendations are listed.</p><div data-checkin-recommendations><p class="form-text">Loading recommendations…</p></div></section>
+      <div class="row g-3"><div class="col-md-6"><label class="form-label" for="checkin-obstacles">Obstacles encountered (optional)</label><textarea class="form-control" id="checkin-obstacles" name="obstacles" maxlength="2000" rows="3"></textarea></div><div class="col-md-6"><label class="form-label" for="checkin-notes">Progress notes (optional)</label><textarea class="form-control" id="checkin-notes" name="progress_notes" maxlength="2000" rows="3"></textarea></div></div>
+      <div class="alert alert-success mt-3" data-checkin-success role="status" hidden></div><div class="alert alert-danger mt-3" data-checkin-error role="alert" hidden></div>
+      <button class="btn ecotrack-btn mt-3" type="submit">Save monthly snapshot</button>
+    </form>
+    <section class="ecotrack-card card-panel mt-4" aria-labelledby="checkin-history-heading"><h2 class="h4" id="checkin-history-heading">Saved monthly progress</h2><div data-checkin-comparison><p class="form-text">Loading monthly comparison…</p></div><div class="dashboard-grid dashboard-charts-grid mt-3" data-checkin-charts aria-label="Monthly measured activity charts"><p class="form-text">Loading saved monthly chart data…</p></div><div data-checkin-history></div></section>
+  </div>
+</section>
+<script src="/static/js/monthly-chart-renderer.js" defer></script>
+<script src="/static/js/sustainability-workflows.js?v=phase-2-12-transport-options" defer></script>
+{% endblock %}

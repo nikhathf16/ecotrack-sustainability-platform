@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Electricity - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section"><div class="container-xl dashboard-container workflow-container">
+  <header class="dashboard-heading"><div><span class="eyebrow">Verified electricity pathway</span><h1>Electricity assessment</h1><p class="dashboard-intro">Enter measured grid electricity for a reporting period. EcoTrack applies only a factor that is valid for that full period.</p></div></header>
+  <article class="ecotrack-card card-panel assessment-card">
+    <form data-electricity-form novalidate>
+      <div class="row g-3"><div class="col-md-12"><label class="form-label" for="electricity-kwh">Electricity consumption</label><div class="input-unit"><input class="form-control" id="electricity-kwh" name="amount" type="number" min="0" step="0.0001" inputmode="decimal" required><span>kWh</span></div><div class="invalid-feedback" data-electricity-quantity-error></div></div>
+        <div class="col-sm-6"><label class="form-label" for="period-start">Period start</label><input class="form-control" id="period-start" name="period_start" type="date" required></div><div class="col-sm-6"><label class="form-label" for="period-end">Period end</label><input class="form-control" id="period-end" name="period_end" type="date" required></div></div>
+      <section class="activity-breakdown mt-3" data-electricity-preview aria-live="polite"><p data-electricity-preview-state>Enter electricity and a reporting period to preview emissions. Preview does not save an assessment.</p><div data-electricity-preview-details></div></section>
+      <div class="alert alert-success mt-3" data-electricity-success role="status" hidden></div><div class="alert alert-danger mt-3" data-electricity-error role="alert" hidden></div><button class="btn ecotrack-btn mt-3" type="submit">Calculate and save</button>
+    </form>
+    <section class="result-panel" data-electricity-result hidden aria-live="polite"><h2 class="h5">Saved result</h2><p data-electricity-result-emissions></p><p data-electricity-result-coverage></p><p data-electricity-result-source></p><a class="btn btn-quiet" href="/history">View history</a></section>
+  </article>
+  <p class="coverage-note mt-3">Electricity results are in kg CO2. They do not represent a complete personal footprint. Historical results retain their original factor snapshot.</p>
+</div></section>
+<script src="/static/js/electricity.js?v=live-preview" defer></script>
+{% endblock %}

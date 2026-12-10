@@ -1,0 +1,60 @@
+<fieldset class="assessment-answers">
+  <legend class="h5 mb-3">Environmental measurements</legend>
+  {% for category, title, help_text in [
+    ('electricity', 'Electricity', 'Grid electricity measured in kWh.'),
+    ('transportation', 'Transportation', 'Use a catalog activity code and its supported unit.'),
+    ('water', 'Water', 'Measured water quantity in litres.'),
+    ('waste', 'Waste', 'Measured waste quantity in kilograms.')
+  ] %}
+  <section class="ecotrack-card card-panel workflow-question" data-answer-category="{{ category }}" aria-labelledby="{{ category }}-answer-heading">
+    <h3 class="h6" id="{{ category }}-answer-heading">{{ title }}</h3>
+    <p class="form-text">{{ help_text }}</p>
+    <label class="form-label" for="{{ category }}-status">Answer status</label>
+    <select class="form-select form-control" id="{{ category }}-status" name="{{ category }}_status" data-answer-status required>
+      <option value="unknown" selected>Unknown / not sure</option>
+      <option value="provided">I have a measured value</option>
+      <option value="not_applicable">Not applicable</option>
+    </select>
+    <div class="answer-provided-fields" data-provided-fields hidden>
+      {% if category == 'transportation' %}
+      <label class="form-label mt-2" for="transportation-activity-code">Activity type</label>
+      <select class="form-select form-control" id="transportation-activity-code" name="transportation_activity_code" data-transport-activity-code></select>
+      <div class="mt-2" data-transport-distance-fields hidden>
+        <label class="form-label" for="transportation-road-vehicle-type">Road vehicle type</label>
+        <select class="form-select form-control" id="transportation-road-vehicle-type" data-transport-road-vehicle-type data-optional-calculation-input><option value="">Select vehicle type</option><option value="two_wheeler">2-wheeler</option><option value="car">Car</option></select>
+        <label class="form-label mt-2" for="transportation-distance-fuel-type">Fuel type</label>
+        <select class="form-select form-control" id="transportation-distance-fuel-type" data-transport-distance-fuel-type data-optional-calculation-input><option value="">Select fuel type</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="cng">CNG</option></select>
+        <div class="mt-2" data-transport-mileage-fields hidden><label class="form-label" for="transportation-fuel-efficiency" data-transport-mileage-label>Your mileage (km/litre)</label><input class="form-control" id="transportation-fuel-efficiency" type="number" min="0.001" step="0.001" inputmode="decimal" data-transport-fuel-efficiency data-optional-calculation-input><p class="form-text" data-transport-mileage-help>Required for petrol two-wheeler distance estimates. Enter your own mileage; no default is substituted.</p></div>
+      </div>
+      {% endif %}
+      <div class="row g-2 mt-1">
+        <div class="col-7"><label class="form-label" for="{{ category }}-quantity">Measured quantity</label><input class="form-control" id="{{ category }}-quantity" name="{{ category }}_quantity" type="number" min="0" step="0.0001" inputmode="decimal" data-answer-quantity></div>
+        <div class="col-5"><label class="form-label" for="{{ category }}-unit">Unit</label>
+          {% if category == 'electricity' %}<select class="form-select form-control" id="electricity-unit" name="electricity_unit" data-answer-unit><option value="kWh">kWh</option></select>
+          {% elif category == 'transportation' %}<select class="form-select form-control" id="transportation-unit" name="transportation_unit" data-transport-unit></select>
+          {% elif category == 'water' %}<select class="form-select form-control" id="water-unit" name="water_unit" data-answer-unit><option value="L">L</option></select>
+          {% else %}<select class="form-select form-control" id="waste-unit" name="waste_unit" data-answer-unit><option value="kg">kg</option></select>{% endif %}
+        </div>
+      </div>
+      {% if category == 'water' %}<div class="mt-2"><label class="form-label" for="water-system">Water-system estimate (optional)</label><select class="form-select form-control" id="water-system" name="water_system" data-water-system data-optional-calculation-input><option value="">No matching system selected</option><option value="bengaluru_centralized_2016_17">Bengaluru centralized water and wastewater benchmark (2016/17)</option><option value="unknown">Other or unknown system</option></select><p class="form-text">This enables a historical Bengaluru operational-energy estimate only. Your general location must identify Bengaluru. It is not a supplier-specific measurement.</p></div>{% endif %}
+      {% if category == 'waste' %}
+      <div class="row g-2 mt-2">
+        <div class="col-sm-6"><label class="form-label" for="waste-category">Legacy whole-total category (optional)</label><select class="form-select form-control" id="waste-category" name="waste_category" data-waste-category data-optional-calculation-input><option value="">Use per-material entries below</option><option value="organic_wet">Organic / wet</option><option value="dry_recyclable">Dry / recyclable</option><option value="plastic">Plastic</option><option value="paper">Paper</option><option value="e_waste">E-waste</option></select></div>
+        <div class="col-sm-6"><label class="form-label" for="waste-treatment">Legacy whole-total treatment (optional)</label><select class="form-select form-control" id="waste-treatment" name="waste_treatment" data-waste-treatment data-optional-calculation-input><option value="">Select treatment</option><option value="recycled">Recycled</option><option value="composted">Composted</option><option value="disposed">Disposed</option><option value="reused">Reused</option><option value="unknown">Unknown</option></select></div>
+      </div>
+      <p class="form-text">For more detail, use one measured material-and-treatment entry per material below. The legacy whole-total fields cannot be combined with per-material entries. Only measured organic/wet waste recorded as composted has a sourced estimate. No avoided-emissions credit is applied.</p>
+      <fieldset class="mt-2">
+        <legend class="form-label">Material-specific waste (optional; kg)</legend>
+        <p class="form-text">Enter only measured masses and the treatment actually used. Totals below the measured waste amount remain visibly unallocated. Recycling, landfill, and incineration remain unquantified without a supported treatment-specific method and required facility data.</p>
+        {% for material, label in [('paper_cardboard', 'Paper/cardboard'), ('plastic', 'Plastic'), ('glass', 'Glass'), ('metal', 'Metal'), ('organic_wet', 'Organic/wet'), ('other_unknown', 'Other/unknown')] %}
+        <div class="row g-2 align-items-end mb-2" data-waste-treatment-row="{{ material }}">
+          <div class="col-md-4"><label class="form-label" for="waste-{{ material }}-quantity">{{ label }} quantity</label><input class="form-control" id="waste-{{ material }}-quantity" type="number" min="0" step="0.0001" inputmode="decimal" data-waste-material="{{ material }}_kg" data-waste-treatment-quantity="{{ material }}" data-optional-calculation-input></div>
+          <div class="col-md-8"><label class="form-label" for="waste-{{ material }}-treatment">{{ label }} treatment</label><select class="form-select form-control" id="waste-{{ material }}-treatment" data-waste-treatment-material="{{ material }}" data-optional-calculation-input><option value="">Select actual treatment</option><option value="recycling">Recycling</option><option value="landfill">Landfill</option><option value="incineration">Incineration</option>{% if material == 'organic_wet' %}<option value="composting">Composting</option>{% endif %}<option value="unknown">Unknown / not recorded</option></select></div>
+        </div>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</fieldset>

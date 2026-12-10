@@ -1,0 +1,46 @@
+<section class="ecotrack-card card-panel chat-widget" data-chat-widget data-mode="{{ chat_mode }}" aria-labelledby="chat-heading">
+  <div class="chat-heading">
+    <div class="chat-title-group">
+      <span class="chat-avatar" aria-hidden="true">✳</span>
+      <div>
+        <span class="eyebrow">A little guidance</span>
+        <h2 class="h4 mb-1" id="chat-heading">Ask EcoTrack</h2>
+        <p class="chat-subtitle mb-0">Questions about sustainable everyday choices</p>
+      </div>
+    </div>
+    <button class="btn btn-quiet btn-sm" type="button" data-chat-clear>Clear chat history</button>
+  </div>
+  <small class="chat-mode-indicator mt-3 mb-2" data-chat-disclosure data-chat-mode-indicator role="status" aria-live="polite">
+    {% if chat_mode == "mock" %}
+      Development mock
+    {% else %}
+      Configured AI provider
+    {% endif %}
+  </small>
+  <p class="chat-privacy-note mt-1 mb-2" data-chat-privacy{% if chat_mode == 'mock' %} hidden{% endif %}>
+    {% if chat_mode != 'mock' %}
+    When the OpenAI-compatible provider is configured, saved activity summaries, recommendations, monthly check-in progress and recent chat messages are sent to that provider to prepare a reply. Avoid including sensitive details.
+    {% endif %}
+  </p>
+  <div class="chat-messages" data-chat-messages role="log" aria-live="polite" aria-relevant="additions text">
+    <p class="chat-empty mb-0">Ask a question to get started. Responses will respect EcoTrack's verified data coverage.</p>
+  </div>
+  <div class="chat-error alert alert-danger mt-3 mb-0" data-chat-error role="alert" hidden></div>
+  <form class="chat-form mt-3" data-chat-form>
+    <label class="visually-hidden" for="chat-message">Your message</label>
+    <textarea
+      class="form-control"
+      id="chat-message"
+      name="content"
+      rows="3"
+      maxlength="2000"
+      placeholder="Ask about sustainability or your latest assessment..."
+      required
+      data-chat-input
+    ></textarea>
+    <div class="chat-form-actions">
+      <span class="form-text">Maximum 2,000 characters</span>
+      <button class="btn ecotrack-btn" type="submit" data-chat-send>Send</button>
+    </div>
+  </form>
+</section>

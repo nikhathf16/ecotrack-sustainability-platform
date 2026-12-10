@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>{% block title %}EcoTrack{% endblock %}</title>
+  <link href="/static/vendor/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+  <script src="/static/vendor/htmx/2.0.4/htmx.min.js"></script>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg ecotrack-navbar sticky-top" aria-label="Primary navigation">
+    <div class="container-xl">
+      <a class="navbar-brand ecotrack-brand" href="/" aria-label="EcoTrack home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false"><path d="M25.7 5.2C16 5.5 9.1 7.5 6.4 13.2c-2.1 4.4.4 9 4.8 9.1 5.1.1 9.8-5.4 11.1-12.8-4.9 3-8.4 6.2-10.8 10.1 1.7-6.4 6.4-11.7 14.2-14.4Z"/><path d="M5.5 27c3.3-5.8 7.6-9.8 13-12.5"/></svg>
+        </span>
+        <span>EcoTrack</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav">
+        {% if current_user %}
+          <nav class="nav-page-links" aria-label="EcoTrack pages">
+            <a class="nav-link-main{% if active_page == 'overview' %} active{% endif %}" href="/dashboard"{% if active_page == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+            <a class="nav-link-main{% if active_page == 'assessment' %} active{% endif %}" href="/assessment"{% if active_page == 'assessment' %} aria-current="page"{% endif %}>Assessment</a>
+            <a class="nav-link-main{% if active_page == 'recommendations' %} active{% endif %}" href="/recommendations"{% if active_page == 'recommendations' %} aria-current="page"{% endif %}>Recommendations</a>
+            <a class="nav-link-main{% if active_page == 'electricity' %} active{% endif %}" href="/electricity"{% if active_page == 'electricity' %} aria-current="page"{% endif %}>Electricity</a>
+            <a class="nav-link-main{% if active_page == 'transportation' %} active{% endif %}" href="/transportation"{% if active_page == 'transportation' %} aria-current="page"{% endif %}>Transportation</a>
+            <a class="nav-link-main{% if active_page == 'water' %} active{% endif %}" href="/water"{% if active_page == 'water' %} aria-current="page"{% endif %}>Water</a>
+            <a class="nav-link-main{% if active_page == 'waste' %} active{% endif %}" href="/waste"{% if active_page == 'waste' %} aria-current="page"{% endif %}>Waste</a>
+            <a class="nav-link-main{% if active_page == 'assistant' %} active{% endif %}" href="/assistant"{% if active_page == 'assistant' %} aria-current="page"{% endif %}>Assistant</a>
+            <a class="nav-link-main{% if active_page == 'history' %} active{% endif %}" href="/history"{% if active_page == 'history' %} aria-current="page"{% endif %}>History</a>
+            <a class="nav-link-main{% if active_page == 'profile' %} active{% endif %}" href="/profile"{% if active_page == 'profile' %} aria-current="page"{% endif %}>My Profile</a>
+            {% if active_page in ['checkin'] %}<a class="nav-link-main active" href="/checkin" aria-current="page">Monthly check-in</a>{% endif %}
+          </nav>
+          <div class="ms-auto d-flex align-items-lg-center gap-2 nav-actions">
+            <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-quiet" type="submit">Log out</button></form>
+          </div>
+        {% else %}
+          <div class="ms-auto d-flex align-items-lg-center gap-2 nav-actions">
+            <a class="nav-link-main" href="/login">Log in</a>
+            <a class="btn ecotrack-btn nav-cta" href="/register">Get started <span aria-hidden="true">→</span></a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <div class="container-xl site-footer-inner">
+      <a class="footer-brand" href="/">EcoTrack</a>
+      <p class="mb-0">Measure what’s verified. Make your next step count.</p>
+    </div>
+  </footer>
+  <script src="/static/vendor/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/chat.js" defer></script>
+</body>
+</html>

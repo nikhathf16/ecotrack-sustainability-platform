@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_personal_assessment_snapshot.html" import render_personal_assessment_snapshot %}
+{% from "_recommendation_history.html" import render_recommendation_history %}
+{% block title %}History - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section"><div class="container-xl dashboard-container">
+  <header class="dashboard-heading"><div><span class="eyebrow">Your saved records</span><h1>History</h1><p class="dashboard-intro">Assessment and monthly records are append-only snapshots. Earlier submissions remain available.</p></div></header>
+  <section class="ecotrack-card card-panel"><h2 class="h4">Carbon assessments</h2>
+    {% if assessments %}<div class="history-record-list">{% for item in assessments %}<article class="history-record"><h3 class="h6">{{ item.period_start }} to {{ item.period_end }}</h3><p class="mb-1">Coverage: {{ item.coverage_status }}</p><p class="mb-1">Known verified electricity: {% if item.known_emissions_kg_co2 is not none %}{{ item.known_emissions_kg_co2 }} kg CO2{% else %}Unavailable{% endif %}</p><p class="form-text">Complete footprint total: {% if item.total_kg_co2 is not none %}{{ item.total_kg_co2 }} kg CO2{% else %}Unavailable for this scope{% endif %}</p><time class="form-text" datetime="{{ item.created_at.isoformat() }}">Saved {{ item.created_at }}</time></article>{% endfor %}</div>{% else %}<p class="form-text">No carbon assessments saved.</p>{% endif %}
+  </section>
+  <section class="ecotrack-card card-panel mt-4"><h2 class="h4">Personal assessments</h2>
+    {% if personal_assessments %}<div class="history-record-list">{% for item in personal_assessments %}<article class="history-record"><h3 class="h6">Personal assessment · {{ item.period_start }} to {{ item.period_end }}</h3><time class="form-text d-block mb-2" datetime="{{ item.created_at.isoformat() }}">Saved {{ item.created_at }}</time>{{ render_personal_assessment_snapshot(item) }}</article>{% endfor %}</div>{% else %}<p class="form-text">No personal assessments saved.</p>{% endif %}
+  </section>
+  <section class="ecotrack-card card-panel mt-4"><h2 class="h4">Monthly check-ins</h2>
+    {% if checkins %}<div class="history-record-list">{% for item in checkins %}<article class="history-record"><h3 class="h6">{{ item.month_start }} · {{ item.coverage_status }} coverage</h3><p class="mb-1">Electricity: {{ item.answers.electricity.status }}{% if item.answers.electricity.quantity is not none %} · {{ item.answers.electricity.quantity }} {{ item.answers.electricity.unit }}{% endif %}</p><p class="mb-1">Transportation: {{ item.answers.transportation.status }}{% if item.answers.transportation.quantity is not none %} · {{ item.answers.transportation.quantity }} {{ item.answers.transportation.unit }}{% endif %}</p><p class="mb-1">Water: {{ item.answers.water.status }}{% if item.answers.water.quantity is not none %} · {{ item.answers.water.quantity }} L{% endif %}</p><p class="mb-1">Waste: {{ item.answers.waste.status }}{% if item.answers.waste.quantity is not none %} · {{ item.answers.waste.quantity }} kg{% endif %}</p>{% if item.progress_notes %}<p class="form-text">{{ item.progress_notes }}</p>{% endif %}<time class="form-text">Saved {{ item.created_at }}</time></article>{% endfor %}</div>{% else %}<p class="form-text">No monthly check-ins saved.</p>{% endif %}
+  </section>
+  <section class="ecotrack-card card-panel mt-4"><h2 class="h4">Environmental activity records</h2>
+    {% if activity_records %}<div class="history-record-list">{% for item in activity_records %}<article class="history-record">
+      <h3 class="h6">{{ item.module|title }} · {{ item.period_start }} to {{ item.period_end }}</h3>
+      {% if item.module == 'water' %}
+        {% if item.measurement_scope == 'whole_use_total' or item.payload.category == 'ALL' %}<p class="mb-1">Whole-use total (ALL): {{ item.payload.quantity }} L</p>
+        {% else %}<p class="mb-1">Water category: {{ item.payload.category }} · {{ item.payload.quantity }} L</p>{% endif %}
+      {% elif item.module == 'transportation' %}<p class="mb-1">{{ item.payload.answer.activity_code }} · {{ item.payload.answer.quantity.value }} {{ item.payload.answer.quantity.unit }}</p>
+      {% elif item.module == 'waste' %}<p class="mb-1">{{ item.payload.category }} · {{ item.payload.quantity }} kg · {{ item.payload.treatment }}</p>{% endif %}
+      <p class="form-text mb-0">Activity measurement only; emissions calculation unavailable.</p>
+    </article>{% endfor %}</div>{% else %}<p class="form-text">No environmental activity records saved.</p>{% endif %}
+  </section>
+  <section class="ecotrack-card card-panel mt-4"><h2 class="h4">Current recommendation status</h2>{% if recommendations %}<div class="history-record-list">{% for item in recommendations %}<article class="history-record"><h3 class="h6">{{ item.title }}</h3><p><strong>Current status:</strong> {{ item.status|replace('_', ' ')|title }}</p>{% if item.notes %}<p class="form-text">{{ item.notes }}</p>{% endif %}</article>{% endfor %}</div>{% else %}<p class="form-text">No recommendations have been generated from saved answers.</p>{% endif %}</section>
+  <section class="ecotrack-card card-panel mt-4"><h2 class="h4">Recommendation implementation history</h2>{{ render_recommendation_history(recommendation_history, recommendations, personal_assessments) }}</section>
+</div></section>
+{% endblock %}

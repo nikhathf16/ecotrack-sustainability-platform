@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Recommendations - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section" aria-labelledby="recommendations-page-heading">
+  <div class="container-xl dashboard-container">
+    <header class="dashboard-heading">
+      <div>
+        <span class="eyebrow">Personalized next steps</span>
+        <h1 id="recommendations-page-heading">Recommendations</h1>
+        <p class="dashboard-intro">Suggestions are based on your saved assessment answers. Update a status to record your progress; no emissions benefit is estimated.</p>
+      </div>
+      <nav class="dashboard-actions" aria-label="Recommendation actions">
+        <a class="btn btn-quiet" href="/assessment">Update assessment</a>
+      </nav>
+    </header>
+    <section class="ecotrack-card card-panel" aria-labelledby="recommendation-status-heading">
+      <div class="card-heading">
+        <div>
+          <span class="eyebrow">Saved for your account</span>
+          <h2 id="recommendation-status-heading" class="h4 mt-2">Recommendation status</h2>
+          <p class="form-text" data-recommendation-progress aria-live="polite">Loading saved recommendations…</p>
+        </div>
+      </div>
+      <div data-overview-recommendations aria-live="polite">
+        <p class="form-text">Loading recommendations…</p>
+      </div>
+    </section>
+  </div>
+</section>
+<script src="/static/js/sustainability-overview.js" defer></script>
+{% endblock %}

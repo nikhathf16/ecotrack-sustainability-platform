@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Personal assessment - EcoTrack{% endblock %}
+{% block content %}
+<section class="dashboard-section">
+  <div class="container-xl dashboard-container workflow-container">
+    <header class="dashboard-heading"><div><span class="eyebrow">Personal carbon assessment</span><h1>Understand what can be verified</h1><p class="dashboard-intro">Record a reporting period and answer what you know. Unknown and not-applicable stay distinct from zero.</p></div></header>
+    <nav class="workflow-progress" role="tablist" aria-label="Personal assessment sections" data-assessment-tabs>
+      <button class="workflow-step active" type="button" role="tab" id="assessment-tab-profile" aria-controls="assessment-panel-profile" aria-selected="true" tabindex="0" data-assessment-tab="profile">1 · Profile</button>
+      <button class="workflow-step" type="button" role="tab" id="assessment-tab-measurements" aria-controls="assessment-panel-measurements" aria-selected="false" tabindex="-1" data-assessment-tab="measurements">2 · Measurements</button>
+      <button class="workflow-step" type="button" role="tab" id="assessment-tab-results" aria-controls="assessment-panel-results" aria-selected="false" tabindex="-1" data-assessment-tab="results">3 · Results</button>
+    </nav>
+    <div class="alert alert-info mt-3" data-assessment-load-state role="status" hidden>
+      <span data-assessment-load-message></span>
+      <button class="btn btn-quiet btn-sm ms-2" type="button" data-assessment-load-retry hidden>Retry</button>
+    </div>
+    <form class="ecotrack-card card-panel workflow-form" data-personal-assessment-form novalidate>
+      <div id="assessment-panel-profile" role="tabpanel" aria-labelledby="assessment-tab-profile" data-assessment-panel="profile">
+      <section class="workflow-section" aria-labelledby="profile-heading">
+        <h2 class="h4" id="profile-heading">Personal profile</h2><p class="form-text">These optional details help describe context. Do not enter exact addresses or sensitive information.</p>
+        <div class="row g-3">
+          <div class="col-sm-4"><label class="form-label" for="household-size">Household size (optional)</label><input class="form-control" id="household-size" name="household_size" type="number" min="1" max="30" step="1"></div>
+          <div class="col-sm-4"><label class="form-label" for="general-location">General location (optional)</label><input class="form-control" id="general-location" name="general_location" type="text" maxlength="120" placeholder="City or region"></div>
+          <div class="col-sm-4"><label class="form-label" for="living-arrangement">Living arrangement</label><select class="form-select form-control" id="living-arrangement" name="living_arrangement"><option value="unknown">Unknown / prefer not to say</option><option value="alone">Living alone</option><option value="shared">Shared accommodation</option><option value="family">Family household</option><option value="other">Other</option></select></div>
+        </div>
+        <div class="row g-3 mt-1"><div class="col-sm-6"><label class="form-label" for="assessment-period-start">Reporting period start</label><input class="form-control" id="assessment-period-start" name="period_start" type="date" required></div><div class="col-sm-6"><label class="form-label" for="assessment-period-end">Reporting period end</label><input class="form-control" id="assessment-period-end" name="period_end" type="date" required></div></div>
+      </section>
+      </div>
+      <div id="assessment-panel-measurements" role="tabpanel" aria-labelledby="assessment-tab-measurements" data-assessment-panel="measurements" hidden>
+      {% include "_assessment_answers.html" %}
+      <section class="workflow-section" aria-labelledby="habits-heading">
+        <h2 class="h5" id="habits-heading">Existing practices</h2><p class="form-text">Optional context for practical recommendations. It does not generate emissions estimates.</p>
+        <div class="row g-3">
+          {% for name, label in [('uses_led_lighting', 'Do you use LED lighting?'), ('public_transport_available', 'Is public transport available for suitable trips?'), ('known_water_leak', 'Are you aware of a water leak?'), ('separates_waste', 'Do you separate waste by material?')] %}
+          <div class="col-sm-6"><label class="form-label" for="habit-{{ name }}">{{ label }}</label><select class="form-select form-control" id="habit-{{ name }}" name="{{ name }}"><option value="unknown">Unknown / not sure</option><option value="yes">Yes</option><option value="no">No</option><option value="not_applicable">Not applicable</option></select></div>
+          {% endfor %}
+        </div>
+      </section>
+      <div class="alert alert-success mt-3" data-assessment-success role="status" hidden></div><div class="alert alert-danger mt-3" data-assessment-error role="alert" hidden></div>
+      <button class="btn ecotrack-btn mt-3" type="submit">Save assessment</button>
+      </div>
+    </form>
+    <div id="assessment-panel-results" class="ecotrack-card card-panel mt-4" role="tabpanel" aria-labelledby="assessment-tab-results" data-assessment-panel="results" hidden>
+      <p class="form-text mb-0" data-assessment-empty>No assessment result is loaded yet. Retry the load above if you have a saved result, or save an assessment to display one here.</p>
+      <section data-assessment-results hidden aria-labelledby="personal-results-heading"><h2 class="h4" id="personal-results-heading">Assessment results</h2><div data-personal-results></div><a class="btn ecotrack-btn mt-3" href="/recommendations">View recommendations</a><a class="btn btn-quiet mt-3" href="/history">View assessment history</a></section>
+    </div>
+  </div>
+</section>
+<script src="/static/js/sustainability-workflows.js?v=phase-2-12-transport-options" defer></script>
+{% endblock %}
