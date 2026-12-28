@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+node_modules
+.next
+.pytest_cache
+__pycache__
+*.py[cod]
+.env
+.env.*
+!.env.example
+postgres_data
+pgdata
