@@ -15,6 +15,16 @@ Water can use the explicitly selected Bengaluru centralized-system historical pr
 Waste emissions are estimated only for explicitly measured organic/wet material recorded as composted, using the configured IPCC composting method and saved provenance. Other measured waste, unsupported treatments, and unallocated mass remain unquantified; no recycling credits are applied.
 
 The personal assessment results retain category-level snapshots and disclose unavailable categories. A complete four-category total is shown only when every required result covers the same period and meets the configured unit, provenance, and accounting-boundary checks. Partial and indicative presentation subtotals remain clearly distinguished from a complete footprint. Historical assessment snapshots are not recalculated on retrieval.
+## EcoTrack 2.0 (Next.js + Vercel)
+
+The `ecotrack-2.0` branch introduces a Next.js App Router frontend in `frontend/` and a Vercel Services configuration that routes `/api/*` to the existing FastAPI application. The FastAPI backend remains at the repository root so the current business logic, API contracts, database models, and migration history stay intact.
+
+- Frontend: `cd frontend && npm install && npm run dev`
+- Backend: install `requirements.txt`, configure the protected PostgreSQL and Redis environment, then run `uvicorn app.main:app --reload`.
+- Vercel configuration: `vercel.json` defines the frontend and backend services. A Vercel GitHub Login Connection is required to link this repository for automatic deployments.
+- No Docker files or Compose workflow are used in this branch.
+- The Next.js dashboard is a first migration shell; the existing authenticated workflows still need to be integrated and regression-tested before production use.
+
 ## Architecture
 
 EcoTrack remains a modular monolith under `app/`: API routes, core security, database access, models, schemas, and services are separated by responsibility. Browser page routes are registered from `app/web/routes.py`; templates and static assets remain in `app/templates` and `app/static`. This keeps the current deployment and imports intact while separating page presentation from application wiring.
@@ -150,7 +160,7 @@ Migrations are an explicit operational step and are not run during ordinary appl
 Check migration state:
 
 ```powershell
-docker compose --profile migrations run --rm --no-deps migrate alembic current
+alembic current
 ```
 
 Create a future migration only in an explicitly configured development environment:
