@@ -23,6 +23,7 @@ from app.services.sustainability_service import (
     create_monthly_checkin,
     create_personal_assessment,
     list_monthly_checkins,
+    list_personal_assessments,
     list_recommendations,
     list_recommendation_history,
     sustainability_record_clause,
@@ -103,6 +104,15 @@ async def submit_personal_assessment(
     except SustainabilityConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return _assessment_response(row)
+
+
+@router.get("/assessments")
+async def list_personal_assessment_history(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = list_personal_assessments(db, current_user)
+    return {"assessments": [_assessment_response(row) for row in rows]}
 
 
 @router.get("/assessments/latest")
