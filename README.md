@@ -15,6 +15,16 @@ Water can use the explicitly selected Bengaluru centralized-system historical pr
 Waste emissions are estimated only for explicitly measured organic/wet material recorded as composted, using the configured IPCC composting method and saved provenance. Other measured waste, unsupported treatments, and unallocated mass remain unquantified; no recycling credits are applied.
 
 The personal assessment results retain category-level snapshots and disclose unavailable categories. A complete four-category total is shown only when every required result covers the same period and meets the configured unit, provenance, and accounting-boundary checks. Partial and indicative presentation subtotals remain clearly distinguished from a complete footprint. Historical assessment snapshots are not recalculated on retrieval.
+## EcoTrack 2.0 (Next.js + Vercel)
+
+The `ecotrack-2.0` branch introduces a Next.js App Router frontend in `frontend/` and a Vercel Services configuration that routes `/api/*` to the existing FastAPI application. The FastAPI backend remains at the repository root so the current business logic, API contracts, database models, and migration history stay intact.
+
+- Frontend: `cd frontend && npm install && npm run dev`
+- Backend: install `requirements.txt`, configure the protected PostgreSQL and Redis environment, then run `uvicorn app.main:app --reload`.
+- Vercel configuration: `vercel.json` defines the frontend and backend services. A Vercel GitHub Login Connection is required to link this repository for automatic deployments.
+- No Docker files or Compose workflow are used in this branch.
+- The Next.js dashboard is a first migration shell; the existing authenticated workflows still need to be integrated and regression-tested before production use.
+
 ## Architecture
 
 EcoTrack remains a modular monolith under `app/`: API routes, core security, database access, models, schemas, and services are separated by responsibility. Browser page routes are registered from `app/web/routes.py`; templates and static assets remain in `app/templates` and `app/static`. This keeps the current deployment and imports intact while separating page presentation from application wiring.
@@ -86,7 +96,7 @@ POSTGRES_USER
 POSTGRES_PASSWORD
 ```
 
-`ENVIRONMENT` must be explicitly set to `development` or `production`; Compose does not choose a default. In production, `SECRET_KEY` must be a non-placeholder value, cookies must be secure, and `ALLOWED_HOSTS` must be explicitly restricted. `DATABASE_URL` is exclusively for the `ecotrack_runtime` role. `MIGRATION_DATABASE_URL` is exclusively for the `ecotrack_migrator` role and is supplied only to the opt-in migration service. `REDIS_URL` must contain the restricted ACL username and password in production. `REDIS_ACL_USERNAME` and `REDIS_ACL_PASSWORD` are used by Redis's authenticated health check and must match the ACL user and `REDIS_URL`; inject them through a protected secret mechanism. `REDIS_ACL_FILE` points to a protected Redis ACL configuration file. Keep the default ACL user disabled and grant the application ACL user only `PING`, `EVAL`, `TIME`, `ZREMRANGEBYSCORE`, `ZCARD`, `ZRANGE`, `ZADD`, and `PEXPIRE` for the `ecotrack:rate-limit:*` key prefix. Do not grant general command or key access. `POSTGRES_USER` and `POSTGRES_PASSWORD` are only for PostgreSQL initialization/administration and are not passed to the web service. Changing those initialization variables does not provision roles in an existing database volume.
+`ENVIRONMENT` must be explicitly set to `development` or `production`; The application does not choose a default. In production, `SECRET_KEY` must be a non-placeholder value, cookies must be secure, and `ALLOWED_HOSTS` must be explicitly restricted. `DATABASE_URL` is exclusively for the `ecotrack_runtime` role. `MIGRATION_DATABASE_URL` is exclusively for the `ecotrack_migrator` role and is used only for separately authorized migrations. `REDIS_URL` must contain the restricted ACL username and password in production. `REDIS_ACL_USERNAME` and `REDIS_ACL_PASSWORD` are used by Redis's authenticated health check and must match the ACL user and `REDIS_URL`; inject them through a protected secret mechanism. `REDIS_ACL_FILE` points to a protected Redis ACL configuration file. Keep the default ACL user disabled and grant the application ACL user only `PING`, `EVAL`, `TIME`, `ZREMRANGEBYSCORE`, `ZCARD`, `ZRANGE`, `ZADD`, and `PEXPIRE` for the `ecotrack:rate-limit:*` key prefix. Do not grant general command or key access. Database roles and grants must be provisioned separately by an authorized database operator.
 
 The database roles must be provisioned separately by an authorized database operator. Application startup does not create roles or grants.
 
@@ -99,7 +109,7 @@ The database roles must be provisioned separately by an authorized database oper
 | `ecotrack_migrator` | The opt-in migration service only | Non-superuser login; may assume `ecotrack_schema_owner` and access the Alembic version table |
 | `ecotrack_runtime` | The web service only | Application CRUD grants; `INSERT` only on household audit events |
 
-The application checks every new PostgreSQL connection and rejects any identity other than the non-superuser `ecotrack_runtime` with no role memberships. It also checks database, schema, table, and function ownership; effective database/schema/table privileges; and any public-schema sequence access. This role must not own database objects, create or alter objects, change audit triggers, truncate or mutate audit events, or assume the schema-owner/migrator roles. The runtime role receives no `SELECT` on household audit events because the application does not read them. On a dedicated EcoTrack database, provisioning must remove broad `PUBLIC` schema `CREATE` and database `TEMPORARY` privileges, then grant the runtime role only schema `USAGE` and required table operations. Role creation, ownership transfer, and grants are not performed by this code or Compose configuration and require separate database-operator authorization.
+The application checks every new PostgreSQL connection and rejects any identity other than the non-superuser `ecotrack_runtime` with no role memberships. It also checks database, schema, table, and function ownership; effective database/schema/table privileges; and any public-schema sequence access. This role must not own database objects, create or alter objects, change audit triggers, truncate or mutate audit events, or assume the schema-owner/migrator roles. The runtime role receives no `SELECT` on household audit events because the application does not read them. On a dedicated EcoTrack database, provisioning must remove broad `PUBLIC` schema `CREATE` and database `TEMPORARY` privileges, then grant the runtime role only schema `USAGE` and required table operations. Role creation, ownership transfer, and grants are not performed by this code and require separate database-operator authorization.
 
 Minimum runtime table privileges, based on the current application queries:
 
@@ -118,23 +128,16 @@ Minimum runtime table privileges, based on the current application queries:
 
 No runtime sequence privileges are required; application UUIDs are generated by the application. Runtime has no `TRUNCATE`, `REFERENCES`, or `TRIGGER` privilege on application tables.
 
-3. Start the application. This starts the web service and internal Redis service; it does not run Alembic. Keep the Compose project name and database volume stable for an existing local installation. Do not replace or delete a volume that contains data:
-
-```powershell
-docker compose up --build
-```
-
-Docker is required for the Compose workflow. To run the Python application locally without Docker:
+3. Start the existing FastAPI service after PostgreSQL and Redis are available and the protected environment variables are configured:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements.txt
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The local PostgreSQL URL in `.env.example` expects the Docker Compose database service. Provide `DATABASE_URL` for the runtime role and authenticated `REDIS_URL` through protected configuration before starting the application. Do not run Alembic as part of application startup.
+The local PostgreSQL URL in `.env.example` is a placeholder. Supply a reachable PostgreSQL URL for the restricted runtime role and an authenticated Redis URL through protected configuration. Do not run Alembic as part of application startup.
 
 For mock chat, no provider credentials are needed. To use a real compatible provider, set `AI_PROVIDER=openai_compatible` and provide `AI_API_KEY`, `AI_BASE_URL`, and `AI_MODEL` through protected configuration; do not commit credentials.
 
@@ -142,22 +145,22 @@ For mock chat, no provider credentials are needed. To use a real compatible prov
 
 > Migration safety: this copy includes ecotrack_migration_lock.py, which migrations/env.py imports before migration state is checked or changed. Migration execution remains opt-in, uses MIGRATION_DATABASE_URL and the restricted migrator/schema-owner roles, and is not part of normal application startup. Do not bypass or remove the lock check.
 
-The Docker image and ordinary Compose startup run Uvicorn directly. Migrations require `MIGRATION_DATABASE_URL`; Alembic does not fall back to `DATABASE_URL` and refuses to run unless the connection is the non-superuser `ecotrack_migrator`, which assumes `ecotrack_schema_owner`.
+Migrations require `MIGRATION_DATABASE_URL`; Alembic does not fall back to `DATABASE_URL` and refuses to run unless the connection is the non-superuser `ecotrack_migrator`, which assumes `ecotrack_schema_owner`.
 
-Only after database roles have been provisioned and a migration has separate explicit approval, invoke the opt-in migration service while PostgreSQL is already running and healthy:
+Only after database roles have been provisioned and a migration has separate explicit approval, run the migration command from an explicitly configured environment:
 
 ```powershell
-docker compose --profile migrations run --rm --no-deps migrate
+alembic upgrade head
 ```
 
-The `migrate` service is in the `migrations` profile and is not started by ordinary `docker compose up`. It receives only `MIGRATION_DATABASE_URL`; the web service receives only `DATABASE_URL`.
+The migration command is never part of normal application startup. Provide only the restricted migrator connection for this operation; do not use the runtime connection. Review the target database revision and required schema before enabling features that depend on newer tables.
 
 Migrations are an explicit operational step and are not run during ordinary application startup. Check the target database revision and required schema before enabling features that depend on newer tables.
 
 Check migration state:
 
 ```powershell
-docker compose --profile migrations run --rm --no-deps migrate alembic current
+alembic current
 ```
 
 Create a future migration only in an explicitly configured development environment:
@@ -173,7 +176,7 @@ python -m pip install -r requirements.txt
 pytest
 ```
 
-The default test suite uses isolated in-memory SQLite and does not connect to the application database. Isolated PostgreSQL role tests and Redis integration tests require explicit opt-in and Docker:
+The default test suite uses isolated in-memory SQLite and does not connect to the application database. PostgreSQL role tests and Redis integration tests require explicit opt-in and separately provisioned test services:
 
 ```powershell
 $env:ECO_TRACK_RUN_ISOLATED_POSTGRES_ROLE_TESTS = "1"
@@ -182,16 +185,13 @@ $env:ECO_TRACK_RUN_ISOLATED_REDIS_TESTS = "1"
 pytest tests/unit/test_shared_redis_rate_limit.py
 ```
 
-These tests use unique disposable containers, loopback-only ports, and temporary storage. The existing PostgreSQL migration tests have a separate opt-in flag and apply/downgrade migrations only inside their disposable container; do not enable them unless that migration test is specifically approved.
+These integration tests require isolated disposable test databases/services. The existing PostgreSQL migration tests have a separate opt-in flag and apply/downgrade migrations; do not enable them unless that migration test is specifically approved.
 
-Inside the running Docker environment:
+Run the application checks locally:
 
 ```powershell
-docker compose exec web python -m pytest -q
-docker compose ps
-docker compose logs --tail=100 web
-docker compose exec db pg_isready
-curl.exe http://localhost:8000/health
+python -m pytest -q
+curl.exe http://127.0.0.1:8000/health
 ```
 
 The dashboard uses these existing authenticated APIs:
@@ -206,7 +206,7 @@ State-changing dashboard and chat requests include the existing `X-CSRF-Token` h
 
 ## URLs
 
-The isolated Compose configuration uses project name ecotrack-publish, a dedicated ecotrack_publish_postgres_data volume, and loopback port 8011.
+The local development server listens on port 8000 by default.
 
 - Application: http://127.0.0.1:8011
 - Registration: http://127.0.0.1:8011/register
@@ -223,8 +223,8 @@ The isolated Compose configuration uses project name ecotrack-publish, a dedicat
 - Cookies use `Secure` when `COOKIE_SECURE=true`.
 - Login attempts are rate-limited in process memory.
 - Chat and household-invitation requests are rate-limited through Redis with separate key namespaces and an atomic sliding window. Redis errors return 503; limited requests return 429 with `Retry-After`.
-- Redis is internal to the Compose network, has no published host port, and uses transient storage without a persistent volume. Its ACL file and authenticated application connection URL must be provided through protected configuration. The Redis health check authenticates using `REDIS_ACL_USERNAME` and `REDIS_ACL_PASSWORD`; the web readiness check independently pings Redis using `REDIS_URL`. Compose waits for Redis health before starting the web service.
+- Redis must be reachable through its authenticated application URL. In production, use TLS and a restricted ACL identity; the application readiness check pings Redis using `REDIS_URL`.
 - Login attempts remain rate-limited in process memory; this shared limiter change does not alter login behavior.
 - In provider mode, chat messages and the user's latest assessment context are shared with the configured AI provider; use a trusted provider and avoid sensitive personal data.
-- `.dockerignore` excludes `.env` files (including `.env.example`), ACL/secret/key files, local SQLite databases, and development caches from the image build context. Compose passes only explicitly mapped settings to the web container instead of the entire `.env`.
-- `DATABASE_URL` and `AI_API_KEY` are still runtime environment variables and can be inspected by privileged Docker administrators. Use a platform secret manager for production deployments; this Compose setup is not a dedicated secret store.
+
+- `DATABASE_URL` and `AI_API_KEY` are runtime environment variables. Use the hosting platform's secret manager for production deployments.
