@@ -3,25 +3,25 @@
 ## Branch safety
 All work is isolated on `ecotrack-2.0`. The existing `main` branch remains the baseline.
 
-## Frontend foundation
-- Next.js App Router and TypeScript.
-- Responsive landing page and dashboard shell.
-- Python application remains under `app/`; Next.js source is under `src/app/`.
+## Vercel Services architecture
+- `frontend/` contains the Next.js App Router and TypeScript application.
+- The existing repository root remains the FastAPI backend service, with `app.main:app` as its ASGI entrypoint.
+- `vercel.json` routes `/api/*`, health and API documentation to FastAPI, then routes remaining paths to Next.js.
 - Existing carbon engine, API routes, database models, and Alembic history are preserved.
 
-## Vercel entry point
-- `api/index.py` exports the existing FastAPI ASGI application.
-- `vercel.json` routes API paths to the Python function.
-- Do not run migrations during function startup.
+## Important production requirements
+- The Next.js dashboard is a presentation foundation. It is not yet connected to the existing authenticated assessment and activity APIs.
+- Verify Vercel Services availability for the team's plan and validate the service routing with a preview deployment.
 - Production still requires managed PostgreSQL, TLS Redis, strong secret key, secure cookies, explicit allowed hosts, and a verified proxy/client-IP strategy.
+- Login-attempt limiting currently uses in-process memory and must become shared before scaling serverless instances.
+- Never trust arbitrary forwarded headers or use wildcard trusted proxy CIDRs.
+- Do not run migrations during function startup.
 
 ## Required pre-production validation
-1. Run Python tests and the Next.js production build.
-2. Verify the Vercel Python runtime against the dependency set.
-3. Verify Vercel request headers and trusted proxy handling. Never use wildcard trusted proxy CIDRs.
-4. Replace the in-process login limiter with a shared limiter before scaling serverless instances.
-5. Configure secrets in Vercel project settings; never commit them.
-6. Validate session and CSRF behavior on the deployed domain.
+1. Run the existing Python regression suite and Next.js production build.
+2. Verify Vercel service runtime compatibility and all required Python dependencies.
+3. Verify proxy headers, allowed hosts, session and CSRF behavior on the deployed domain.
+4. Configure production secrets in Vercel project settings; never commit them.
+5. Provision PostgreSQL runtime and migrator roles separately, preserving least privilege.
+6. Provision TLS Redis with a restricted ACL identity.
 7. Apply Alembic migrations only as a separately authorized release step.
-
-The initial dashboard is a frontend foundation, not yet a replacement for every existing server-rendered workflow. Connect and regression-test existing account, assessment, and activity flows before calling it feature-complete.
