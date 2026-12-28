@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.core.csrf import issue_csrf_token, sign_csrf_token, validate_csrf
 from app.core.dependencies import get_current_user
+from app.core.chat_rate_limit import RateLimiterUnavailable
 from app.core.rate_limit import clear_login_failures, is_login_limited, record_login_failure
 from app.core.security import hash_token
 from app.database.dependencies import get_db
@@ -90,7 +91,11 @@ async def login(payload: LoginRequest, request: Request, db: Session = Depends(g
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid CSRF token")
 
     key = request.client.host if request.client else "unknown"
-    if is_login_limited(key):
+    try:
+        limited = is_login_limited(key)
+    except RateLimiterUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Login protection is temporarily unavailable") from exc
+    if limited:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many login attempts")
 
     try:
@@ -100,10 +105,16 @@ async def login(payload: LoginRequest, request: Request, db: Session = Depends(g
             request.cookies.get(settings.session_cookie_name),
         )
     except InvalidCredentialsError:
-        record_login_failure(key)
+        try:
+            record_login_failure(key)
+        except RateLimiterUnavailable as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Login protection is temporarily unavailable") from exc
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
 
-    clear_login_failures(key)
+    try:
+        clear_login_failures(key)
+    except RateLimiterUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Login protection is temporarily unavailable") from exc
     response = JSONResponse(
         content={
             "data": UserRead.model_validate(user).model_dump(mode="json"),
