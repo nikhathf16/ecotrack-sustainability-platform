@@ -1,44 +1,51 @@
-import time
-from collections import deque
-from threading import Lock
+from uuid import uuid4
+
+from redis.exceptions import RedisError
 
 from app.config import get_settings
+from app.core.chat_rate_limit import RateLimiterUnavailable, get_redis_client
 
 
-_attempts: dict[str, deque[float]] = {}
-_lock = Lock()
-_window_seconds = 60.0
-_max_keys = 10_000
+_KEY_PREFIX = "ecotrack:rate-limit:login:"
+_WINDOW_MS = 60_000
+
+
+def _key(client_key: str) -> str:
+    # Keep client identifiers inside the key rather than trusting user-supplied
+    # forwarding headers. Proxy trust is configured separately at the ASGI edge.
+    return f"{_KEY_PREFIX}{client_key}"
+
+
+def _prune(key: str) -> None:
+    redis = get_redis_client()
+    now = redis.time()
+    now_ms = int(now[0]) * 1000 + int(now[1]) // 1000
+    redis.zremrangebyscore(key, "-inf", now_ms - _WINDOW_MS)
 
 
 def is_login_limited(client_key: str) -> bool:
-    now = time.monotonic()
-    with _lock:
-        _purge_expired(now)
-        attempts = _attempts.get(client_key, deque())
-        return len(attempts) >= get_settings().rate_limit_login_per_minute
+    try:
+        key = _key(client_key)
+        _prune(key)
+        return int(get_redis_client().zcard(key)) >= get_settings().rate_limit_login_per_minute
+    except RedisError:
+        raise RateLimiterUnavailable("Redis login rate-limit service is unavailable") from None
 
 
 def record_login_failure(client_key: str) -> None:
-    now = time.monotonic()
-    with _lock:
-        _purge_expired(now)
-        if client_key not in _attempts and len(_attempts) >= _max_keys:
-            _attempts.pop(next(iter(_attempts)))
-        _attempts.setdefault(client_key, deque()).append(now)
+    try:
+        redis = get_redis_client()
+        key = _key(client_key)
+        now = redis.time()
+        now_ms = int(now[0]) * 1000 + int(now[1]) // 1000
+        redis.zadd(key, {uuid4().hex: now_ms})
+        redis.pexpire(key, _WINDOW_MS)
+    except RedisError:
+        raise RateLimiterUnavailable("Redis login rate-limit service is unavailable") from None
 
 
 def clear_login_failures(client_key: str) -> None:
-    with _lock:
-        _attempts.pop(client_key, None)
-
-
-def _purge_expired(now: float) -> None:
-    expired_keys = []
-    for key, attempts in _attempts.items():
-        while attempts and now - attempts[0] > _window_seconds:
-            attempts.popleft()
-        if not attempts:
-            expired_keys.append(key)
-    for key in expired_keys:
-        _attempts.pop(key, None)
+    try:
+        get_redis_client().delete(_key(client_key))
+    except RedisError:
+        raise RateLimiterUnavailable("Redis login rate-limit service is unavailable") from None
