@@ -49,3 +49,12 @@ def clear_login_failures(client_key: str) -> None:
         get_redis_client().delete(_key(client_key))
     except RedisError:
         raise RateLimiterUnavailable("Redis login rate-limit service is unavailable") from None
+
+def consume_login_attempt(client_key: str):
+    """Atomically reserve a login attempt in the shared Redis sliding window."""
+    from app.core.chat_rate_limit import consume_rate_limit
+
+    return consume_rate_limit(
+        _key(client_key),
+        get_settings().rate_limit_login_per_minute,
+    )
