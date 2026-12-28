@@ -15,7 +15,7 @@ from app.core.csrf import (
     sign_csrf_token,
     validate_csrf,
 )
-from app.core.security import hash_token
+from app.core.chat_rate_limit import RateLimiterUnavailable\nfrom app.core.security import hash_token
 from app.core.rate_limit import clear_login_failures, is_login_limited, record_login_failure
 from app.database.dependencies import get_db
 from app.models.session import AuthSession
@@ -201,7 +201,7 @@ async def login_form(request: Request, db: Session = Depends(get_db)):
         set_csrf_cookie(response, raw_token)
         return response
     client_key = request.client.host if request.client else "unknown"
-    if is_login_limited(client_key):
+    try:\n        limited = is_login_limited(client_key)\n    except RateLimiterUnavailable:\n        raw_token = get_or_create_csrf_token(request, db)\n        response = templates.TemplateResponse(\n            request, "login.html",\n            {"request": request, "csrf_token": raw_token, "error": "Login protection is temporarily unavailable. Please try again shortly."},\n            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,\n        )\n        set_csrf_cookie(response, raw_token)\n        return response\n    if limited:
         raw_token = get_or_create_csrf_token(request, db)
         response = templates.TemplateResponse(
             request,
