@@ -15,7 +15,8 @@ from app.core.csrf import (
     sign_csrf_token,
     validate_csrf,
 )
-from app.core.chat_rate_limit import RateLimiterUnavailable\nfrom app.core.security import hash_token
+from app.core.chat_rate_limit import RateLimiterUnavailable
+from app.core.security import hash_token
 from app.core.rate_limit import consume_login_attempt
 from app.database.dependencies import get_db
 from app.models.session import AuthSession
