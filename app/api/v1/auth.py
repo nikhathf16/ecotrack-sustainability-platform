@@ -6,7 +6,7 @@ from app.config import get_settings
 from app.core.csrf import issue_csrf_token, sign_csrf_token, validate_csrf
 from app.core.dependencies import get_current_user
 from app.core.chat_rate_limit import RateLimiterUnavailable
-from app.core.rate_limit import consume_login_attempt
+from app.core.rate_limit import clear_login_failures, consume_login_attempt
 from app.core.security import hash_token
 from app.database.dependencies import get_db
 from app.models.session import AuthSession
@@ -109,11 +109,12 @@ async def login(payload: LoginRequest, request: Request, db: Session = Depends(g
             request.cookies.get(settings.session_cookie_name),
         )
     except InvalidCredentialsError:
-        try:
-            record_login_failure(key)
-        except RateLimiterUnavailable as exc:
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Login protection is temporarily unavailable") from exc
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
+
+    try:
+        clear_login_failures(key)
+    except RateLimiterUnavailable as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Login protection is temporarily unavailable") from exc
 
     response = JSONResponse(
         content={
